@@ -1,0 +1,5 @@
+python3 01_strip_sunnah_html.py "PrayersSunnahcom.html" prayers_stripped.html
+python3 02_merge_hadith_csvs.py
+python3 03_populate_plain_text.py ahaadeeth.csv ahaadeeth_filled.csv
+python3 04_csv_to_styled_xlsx.py --ahaadeeth ahaadeeth_filled.csv --commentary commentary.csv --out Sahih_al_Bukhari_Book08_Styled.xlsx
+python3 05_xlsx_to_html.py Sahih_al_Bukhari_Book08_Styled.xlsx -o bukhari_book08_annotated.html

@@ -1,0 +1,35 @@
+Process the attached **pre-stripped Sunnah.com HTML** (`<div class="AllHadith">`) alongside the **Arabic OCR text from *Itḥāf al-Qārī bi-Ikhtiṣār Fatḥ al-Bārī*** below, and output **two UTF-8 CSV files**: `ahaadeeth.csv` and `commentary.csv`. (Do **not** generate `.xlsx`, styling, a Summary sheet, or narrator biography columns.)
+
+### 1. Parsing & Content Rules
+- **Base Arabic & narrator IDs:** Preserve Sunnah.com’s vocalized Arabic (`ḥarakāt`) and **reuse its exact `<a href="/narrator/{id}" title="{Arabic full name}">{displayed Arabic name}</a>` tags**.
+- **English base & simplification:** Use Sunnah.com’s English translation, simplified so an 8-year-old can easily understand it (e.g., `"to marry a woman"` instead of `"for a woman to marry"`). For Qurʾānic verses, **strictly use Saheeh International** unchanged.
+- **Short sanad in English:** Keep the full sanad in `text_ar_inline`. In `text_en_inline`, use Sunnah.com’s short sanad only—expanding just enough to anchor a commentary note on an earlier narrator without saying `"via ..."`.
+- **Auto-fix & log:** Repair OCR typos in Arabic and reconcile English against Ibn Ḥajar’s commentary / *Yūnīniyyah*. Log every fix and translation adjustment in `issues_and_fixes` (never put `[OCR garble]` warnings inside text columns).
+- **Transliteration:** Use strict **ALA-LC Romanization**.
+
+### 2. Exact CSV Schemas
+
+#### File 1: `ahaadeeth.csv`
+`record_id,entry_type,book_num,ch_num,hadith_num,text_ar,text_ar_inline,text_en,text_en_inline,atraf_refs,page_num,status,issues_and_fixes`
+- `record_id`: e.g. `B02_K01`, `B02_C01_T01`, `B02_C02_H0008`.
+- `entry_type`: `kitaab_heading`, `baab_heading`, `discussion`, or `hadith`.
+- `text_ar` & `text_en`: **Leave completely empty (`""`)**—populated locally via script.
+- `text_ar_inline` & `text_en_inline`: Wrap structure with `<span class="sanad">...</span>`, `<span class="matn">...</span>`, and `<span class="extra">...</span>`. Keep native narrator `<a>` tags in `text_ar_inline` (and reuse them in `text_en_inline` where that narrator appears). Wrap only the **exact explained phrase** in `<span class="note" data-note="N{hadith_4d}_{note_3d}">...</span>`. Note that for any notes on a kitaab_heading`, `baab_heading` or `discussion`, we should use the hadeeth number of the hadeeth that follows for the hadith_4d part of N{hadith_4d}_{note_3d} for the comment_id.
+- `atraf_refs`: Semicolon-separated parallel hadith numbers (e.g. `54; 2529; 3898`).
+- `status`: `Clean`, `Adjusted / Fixed`, or `Needs Review`.
+
+#### File 2: `commentary.csv`
+`comment_id,hadith_id,lemma_ar,lemma_en,commentary_ar,commentary_en,page_num,status`
+- `comment_id`: `N{hadith_4d}_{note_3d}` matching `data-note` (e.g., `N0008_001`). Note that for any notes on a kitaab_heading`, `baab_heading` or `discussion`, we should use the hadeeth number of the hadeeth that follows for the hadith_4d part of N{hadith_4d}_{note_3d} for the comment_id.
+- `hadith_id`: Matches `record_id` in `ahaadeeth.csv`.
+- `lemma_ar` / `lemma_en`: Must match the **exact Arabic / English span** wrapped by `<span class="note">` (never transliteration in `lemma_en`).
+- `commentary_ar` / `commentary_en`: OCR-cleaned Arabic and clear English translation. Not leaving out any part of the commentary, incl. aqwaal of the scholars mentionned in the commentary. Also, the english commentary may need to sometimes mention the Arabic word to make some sense. For example, writing "The 'fa' in 'fahaddatha' denotes that the action of telling happened shortly after this" is clearer than just writing "The 'fa' denotes that the action of telling happened shortly after this".
+- `status`: `Clean`, `Adjusted / Fixed`, or `Needs Review`.
+
+### Inputs
+- Stripped Sunnah.com HTML
+- Arabic OCR text (*Itḥāf al-Qārī*)
+
+Make sure you **do** process things in the headings, like commentary linked to the chapter name or of the text just below the chapter name.
+Do also include every tanbeeh, takmeel, etc. Simply everything from the commentary. And make sure the English translation of the commentary fully translates the commentary, not just a short summary.
+Process **only the first 10 hadiths of the kitāb** and output `ahaadeeth.csv` and `commentary.csv` with hadeeth numers in filename.
